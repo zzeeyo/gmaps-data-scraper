@@ -1,0 +1,32 @@
+============================================================
+  GMaps Data — Panduan Penggunaan (Windows)
+============================================================
+
+Cara Menggunakan
+
+1. Ekstrak berkas ZIP ini terlebih dahulu
+   (klik kanan berkas ZIP, lalu pilih "Extract All...").
+2. Buka folder hasil ekstraksi, lalu klik dua kali berkas
+   "Mulai_GMapsData.bat".
+3. Pada penggunaan pertama, tunggu sekitar satu menit hingga
+   proses persiapan otomatis selesai dan halaman aplikasi
+   terbuka di peramban (browser) Anda. Ikon "GMaps Data"
+   juga akan otomatis muncul di Desktop.
+4. Untuk penggunaan berikutnya, cukup klik dua kali ikon
+   "GMaps Data" di Desktop atau klik dua kali berkas
+   "Mulai_GMapsData.bat".
+
+Hasil Data Excel dan CSV
+
+- Semua hasil pencarian otomatis tersimpan dalam format
+  Excel (.xlsx) dan CSV (.csv) di dalam folder "Hasil_Scraping".
+- Anda juga dapat mengunduh berkas atau membuka foldernya
+  secara langsung melalui tombol di dalam tampilan aplikasi.
+
+Catatan Penting
+
+- Jangan menghapus atau memindahkan folder "app".
+- Pastikan koneksi internet aktif saat menggunakan aplikasi.
+- Setelah selesai menggunakan aplikasi, klik tombol
+  "Matikan Aplikasi" di sudut kanan atas tampilan sebelum
+  menutup peramban.

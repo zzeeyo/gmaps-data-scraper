@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GMaps Data Indonesia — Ekstraksi Bisnis &amp; Kontak</title>
+  <meta name="description" content="Aplikasi web lokal untuk ekstraksi data bisnis Google Maps di seluruh kota di Indonesia, lengkap dengan kecamatan, kelurahan, nomor telepon, dan tautan WhatsApp." />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Sticky Glass Top Header -->
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#dashboard" onclick="event.preventDefault(); switchView('dashboard');">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"></path>
+            <circle cx="12" cy="11" r="2.2"></circle>
+          </svg>
+        </span>
+        <span class="brand-text-wrap">
+          <span class="brand-name">GMAPS DATA</span>
+          <span class="brand-sub">INDONESIA LOCATION ENGINE</span>
+        </span>
+      </a>
+
+      <nav class="top-nav" aria-label="Navigasi utama">
+        <button class="nav-link active" data-view="dashboard" onclick="switchView('dashboard')">Dasbor</button>
+        <button class="nav-link" data-view="results" onclick="switchView('results')">
+          Data Hasil <span id="navResultCount" class="nav-badge">0</span>
+        </button>
+        <button class="nav-link" data-view="files" onclick="switchView('files')">
+          Riwayat Berkas <span id="navFileCount" class="nav-badge">0</span>
+        </button>
+        <button class="nav-link" data-view="logs" onclick="switchView('logs')">Log Proses</button>
+        <button class="nav-link" data-view="settings" onclick="switchView('settings')">Pengaturan</button>
+      </nav>
+
+      <div class="header-actions">
+        <span id="statusPill" class="status-pill">
+          <span class="status-dot"></span>
+          <span id="statusText">Siap</span>
+        </span>
+        <button id="topDownloadBtn" class="btn btn-acid btn-sm" style="display:none;" onclick="downloadExcel()">
+          Unduh Excel ↗
+        </button>
+        <button id="topDownloadCsvBtn" class="btn btn-outline btn-sm" style="display:none;" onclick="downloadCsv()">
+          Unduh CSV ↗
+        </button>
+        <button class="btn btn-outline" onclick="shutdownApp()" title="Matikan aplikasi">
+          Matikan Aplikasi
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Global Banners -->
+    <div id="captchaBanner" class="alert-banner warn">
+      <div><strong>VERIFIKASI GOOGLE TERDETEKSI</strong> — Selesaikan verifikasi CAPTCHA pada jendela peramban yang terbuka, lalu klik Lanjutkan.</div>
+      <button class="btn btn-acid btn-sm" onclick="continueCaptcha()">Lanjutkan Pencarian ↗</button>
+    </div>
+
+    <div id="resultBanner" class="alert-banner success">
+      <div>
+        <strong style="color:var(--acid);font-family:var(--font-mono);font-size:11.5px;letter-spacing:.08em;">EKSPOR SELESAI //</strong>
+        <span id="excelName" style="margin-left:8px;font-family:var(--font-mono);font-size:12.5px;"></span>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-acid btn-sm" onclick="revealExcel()">Buka Lokasi Berkas ↗</button>
+        <button id="bannerExcelBtn" class="btn btn-outline btn-sm" onclick="downloadExcel()">Unduh Excel ↗</button>
+        <button id="bannerCsvBtn" class="btn btn-outline btn-sm" style="display:none;" onclick="downloadCsv()">Unduh CSV ↗</button>
+      </div>
+    </div>
+
+    <!-- VIEW 1: DASHBOARD -->
+    <section id="view-dashboard" class="view active">
+      <!-- Hero + Telemetry KPI Strip -->
+      <div class="hero-strip">
+        <div class="hero-copy">
+          <div class="hero-rail" aria-hidden="true">
+            <span class="lit"></span>
+            <span></span>
+            <span></span>
+          </div>
+          <div class="eyebrow">01 // TELEMETRI DATA BISNIS · 38 PROVINSI</div>
+          <h1 class="hero-title">
+            Data bisnis akurat.
+            <em>Untuk riset dan prospek Anda.</em>
+          </h1>
+          <p class="hero-lead">
+            Ekstraksi otomatis data usaha Google Maps di 146+ kota/kabupaten Indonesia, lengkap dengan kecamatan, kelurahan, nomor telepon, dan tautan WhatsApp siap klik dalam format Excel.
+          </p>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="card card-interactive card-glow-top kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Data Masuk</span>
+              <span id="kpiTotalBadge" class="kpi-tag neutral">0 AREA</span>
+            </div>
+            <div id="kpiTotal" class="kpi-value">0</div>
+            <div class="kpi-sub"><strong id="kpiPhoneCount">+0</strong> memiliki telepon</div>
+          </div>
+
+          <div class="card card-interactive card-glow-top kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Tautan WA</span>
+              <span id="kpiWaBadge" class="kpi-tag">0 WA</span>
+            </div>
+            <div id="kpiWaRate" class="kpi-value">0%</div>
+            <div class="kpi-sub"><strong id="kpiWaCount">+0</strong> siap dihubungi</div>
+          </div>
+
+          <div class="card card-interactive card-glow-top kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Wilayah</span>
+              <span id="kpiCityBadge" class="kpi-tag neutral">ID</span>
+            </div>
+            <div id="kpiKecCount" class="kpi-value">0</div>
+            <div class="kpi-sub"><strong id="kpiKelCount">+0</strong> kelurahan</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scraper Control Card -->
+      <div class="card card-glow-top workspace-card">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow" style="margin-bottom:4px;">02 // KONFIGURASI PENCARIAN DATA</div>
+            <h2 class="section-title">Mulai Pencarian Google Maps</h2>
+            <div class="section-sub">Pilih dari 146+ katalog kota/kabupaten di seluruh Indonesia atau ketik nama kota mana saja.</div>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="openFolder()">Buka Folder Hasil ↗</button>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="city">Kota/Kabupaten (Seluruh Indonesia)</label>
+            <input id="city" class="input" type="text" list="cityList" value="Jakarta Selatan" placeholder="Ketik atau pilih kota di Indonesia..." oninput="syncCityLabels()" />
+            <datalist id="cityList"></datalist>
+            <div class="pill-row">
+              <button type="button" class="pill-btn" onclick="setCity('Jakarta Selatan')">Jakarta Selatan</button>
+              <button type="button" class="pill-btn" onclick="setCity('Bandung')">Bandung</button>
+              <button type="button" class="pill-btn" onclick="setCity('Surabaya')">Surabaya</button>
+              <button type="button" class="pill-btn" onclick="setCity('Semarang')">Semarang</button>
+              <button type="button" class="pill-btn" onclick="setCity('Yogyakarta')">Yogyakarta</button>
+              <button type="button" class="pill-btn" onclick="setCity('Denpasar')">Denpasar</button>
+              <button type="button" class="pill-btn" onclick="setCity('Medan')">Medan</button>
+              <button type="button" class="pill-btn" onclick="setCity('Makassar')">Makassar</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="keywords">Kata Kunci Usaha (Pisahkan dengan Koma)</label>
+            <input id="keywords" class="input" type="text" placeholder="Contoh: kafe, bengkel motor, apotek" />
+            <div class="pill-row">
+              <button type="button" class="pill-btn" onclick="addPreset('kafe')">+ kafe</button>
+              <button type="button" class="pill-btn" onclick="addPreset('restoran')">+ restoran</button>
+              <button type="button" class="pill-btn" onclick="addPreset('apotek')">+ apotek</button>
+              <button type="button" class="pill-btn" onclick="addPreset('bengkel motor')">+ bengkel motor</button>
+              <button type="button" class="pill-btn" onclick="addPreset('klinik')">+ klinik</button>
+              <button type="button" class="pill-btn" onclick="addPreset('toko bangunan')">+ toko bangunan</button>
+              <button type="button" class="pill-btn" onclick="addPreset('hotel')">+ hotel</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-grid-3">
+          <div class="field">
+            <label id="radiusLabel" for="radiusKm">Radius Luar Jakarta Selatan (km)</label>
+            <input id="radiusKm" class="input" type="number" min="0" max="50" step="0.5" value="5" />
+          </div>
+          <div class="field">
+            <label for="maxPerArea">Maks. Hasil per Titik Area</label>
+            <input id="maxPerArea" class="input" type="number" min="5" max="200" step="5" value="60" />
+          </div>
+          <div class="field">
+            <label for="outputName">Nama Berkas Hasil (Opsional)</label>
+            <input id="outputName" class="input" type="text" placeholder="Otomatis sesuai kota dan tanggal" />
+          </div>
+        </div>
+
+        <!-- Preset Kecepatan, Format Berkas, & Filter Bawaan -->
+        <div class="filter-strip">
+          <div class="field">
+            <label>Preset Kecepatan</label>
+            <div class="pill-row" style="margin-top:2px;">
+              <button type="button" class="pill-btn speed-pill" data-speed="aman" onclick="setSpeedPreset('aman')">Aman</button>
+              <button type="button" class="pill-btn speed-pill selected" data-speed="normal" onclick="setSpeedPreset('normal')">Normal</button>
+              <button type="button" class="pill-btn speed-pill" data-speed="cepat" onclick="setSpeedPreset('cepat')">Cepat</button>
+            </div>
+            <div id="speedHint" class="section-sub" style="margin:7px 0 0;font-size:11.5px;">Jeda 1,5–3,0 detik (seimbang dan stabil)</div>
+          </div>
+
+          <div class="field">
+            <label for="exportFormat">Format Berkas Hasil</label>
+            <select id="exportFormat" class="input">
+              <option value="both" selected>Excel (.xlsx) + CSV (.csv)</option>
+              <option value="excel">Hanya Excel (.xlsx)</option>
+              <option value="csv">Hanya CSV (.csv)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="filterMinRating">Filter Bawaan — Rating &amp; Ulasan Minimum</label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <select id="filterMinRating" class="input" aria-label="Rating minimum">
+                <option value="0" selected>Semua rating</option>
+                <option value="3.5">Rating ≥ 3,5</option>
+                <option value="4.0">Rating ≥ 4,0</option>
+                <option value="4.5">Rating ≥ 4,5</option>
+              </select>
+              <input id="filterMinReviews" class="input" type="number" min="0" max="10000" step="5" value="0" placeholder="Min. ulasan" title="Jumlah ulasan minimum (0 = semua)" />
+            </div>
+          </div>
+        </div>
+
+        <div class="control-footer">
+          <div class="toggles">
+            <label class="toggle">
+              <input id="multiArea" type="checkbox" checked />
+              <span id="multiAreaLabel">Mode Multiarea (pindai beberapa titik)</span>
+            </label>
+            <label class="toggle">
+              <input id="filterSkipClosed" type="checkbox" checked />
+              <span>Lewati usaha tutup permanen</span>
+            </label>
+            <label class="toggle">
+              <input id="filterOnlyWa" type="checkbox" />
+              <span>Hanya yang memiliki nomor WA</span>
+            </label>
+            <label class="toggle">
+              <input id="headlessMode" type="checkbox" />
+              <span>Mode Latar Belakang (sembunyikan jendela peramban)</span>
+            </label>
+          </div>
+          <div class="btn-group">
+            <button id="startBtn" class="btn btn-acid" onclick="startScrape()">Mulai Pencarian ↗</button>
+            <button id="stopBtn" class="btn btn-danger" onclick="stopScrape()" disabled>Hentikan &amp; Simpan</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Analytics Grid (Area Chart + Kecamatan Bar Chart) -->
+      <div class="analytics-grid">
+        <div class="card card-glow-top">
+          <div class="section-head" style="margin-bottom:4px;">
+            <div>
+              <div class="eyebrow" style="margin-bottom:3px;">03 // PROGRES AKUMULASI DATA</div>
+              <div id="chartBigTotal" class="kpi-value" style="margin-top:0;font-size:24px;">0 usaha</div>
+            </div>
+            <span id="chartActiveArea" class="kpi-tag">MENUNGGU</span>
+          </div>
+          <div class="chart-wrap">
+            <svg id="areaChartSvg" class="chart-svg" viewBox="0 0 800 220" preserveAspectRatio="none"></svg>
+          </div>
+        </div>
+
+        <div class="card card-glow-top">
+          <div class="section-head" style="margin-bottom:4px;">
+            <div>
+              <div class="eyebrow" style="margin-bottom:3px;">04 // DISTRIBUSI KECAMATAN</div>
+              <div style="display:flex;align-items:baseline;gap:10px;">
+                <span id="barHeadlineRate" class="kpi-value" style="margin-top:0;font-size:24px;">0%</span>
+                <span class="kpi-sub" style="margin:0;"><strong id="barHeadlineSub">0 kec.</strong> terpetakan</span>
+              </div>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <svg id="barChartSvg" class="chart-svg" viewBox="0 0 420 220" preserveAspectRatio="none"></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Status / Preview / Live Log Card -->
+      <div class="card card-glow-top">
+        <div class="section-head" style="margin-bottom:10px;">
+          <div>
+            <div class="eyebrow" style="margin-bottom:3px;">05 // RINGKASAN &amp; PEMANTAUAN LANGSUNG</div>
+            <h2 class="section-title">Pemantau Sesi Pencarian</h2>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="switchView('results')">Lihat Semua Data ↗</button>
+        </div>
+
+        <div class="tabs">
+          <button class="tab-btn active" data-subtab="status" onclick="switchSubtab('status')">Ringkasan</button>
+          <button class="tab-btn" data-subtab="latest" onclick="switchSubtab('latest')">Data Terbaru</button>
+          <button class="tab-btn" data-subtab="live-log" onclick="switchSubtab('live-log')">Log Langsung</button>
+        </div>
+
+        <div id="subtab-status">
+          <div class="mini-stats-grid">
+            <div class="mini-stat-box">
+              <div class="mini-stat-label">Masuk Filter Radius</div>
+              <div class="mini-stat-val"><span id="statIncluded">0</span><small>usaha</small></div>
+            </div>
+            <div class="mini-stat-box">
+              <div class="mini-stat-label">Siap Dihubungi via WhatsApp</div>
+              <div class="mini-stat-val" style="color:var(--acid);"><span id="statWa">0</span><small>kontak</small></div>
+            </div>
+            <div class="mini-stat-box">
+              <div class="mini-stat-label">Memiliki Nomor Telepon</div>
+              <div class="mini-stat-val"><span id="statPhone">0</span><small>kontak</small></div>
+            </div>
+            <div class="mini-stat-box">
+              <div class="mini-stat-label">Di Luar Radius</div>
+              <div class="mini-stat-val"><span id="statExcluded">0</span><small>usaha</small></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="subtab-latest" style="display:none;">
+          <div id="latestPreviewWrap"></div>
+        </div>
+
+        <div id="subtab-live-log" style="display:none;">
+          <pre id="compactLogBox" class="log-viewer compact">Siap. Pilih kota dan kata kunci, lalu klik "Mulai Pencarian ↗".</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: DATA HASIL -->
+    <section id="view-results" class="view">
+      <div class="card card-glow-top">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow" style="margin-bottom:4px;">DATA LANGSUNG // HASIL EKSTRAKSI</div>
+            <h2 class="section-title">Data Usaha Terkumpul</h2>
+            <div class="section-sub">Pratinjau langsung hasil pencarian terbaru, lengkap dengan tautan WhatsApp dan Google Maps.</div>
+          </div>
+          <div class="btn-group">
+            <input id="tableSearch" class="input" style="width:240px;padding:7px 11px;font-size:12.5px;" type="text" placeholder="Saring nama atau kecamatan..." oninput="renderResultsTable()" />
+            <label class="toggle" style="font-size:12px;">
+              <input id="onlyWaFilter" type="checkbox" onchange="renderResultsTable()" />
+              <span>Hanya yang memiliki WA</span>
+            </label>
+          </div>
+        </div>
+        <div id="resultsTableContainer"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: RIWAYAT BERKAS -->
+    <section id="view-files" class="view">
+      <div class="card card-glow-top">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow" style="margin-bottom:4px;">ARSIP EKSPOR // EXCEL (.XLSX) &amp; CSV (.CSV)</div>
+            <h2 class="section-title">Riwayat Berkas Hasil Pencarian</h2>
+            <div class="section-sub">Seluruh berkas Excel dan CSV yang tersimpan di dalam folder Hasil_Scraping.</div>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-outline btn-sm" onclick="loadFiles()">Muat Ulang</button>
+            <button class="btn btn-acid btn-sm" onclick="openFolder()">Buka Folder Hasil ↗</button>
+          </div>
+        </div>
+        <div id="filesTableContainer"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: LOG PROSES -->
+    <section id="view-logs" class="view">
+      <div class="card card-glow-top">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow" style="margin-bottom:4px;">DIAGNOSTIK // CATATAN PROSES</div>
+            <h2 class="section-title">Log Proses Langsung</h2>
+            <div class="section-sub">Aktivitas langsung dari proses persiapan dan ekstraksi Google Maps.</div>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="copyLogs()">Salin Log</button>
+        </div>
+        <pre id="fullLogBox" class="log-viewer">Siap. Pilih kota dan kata kunci, lalu klik "Mulai Pencarian ↗".</pre>
+      </div>
+    </section>
+
+    <!-- VIEW 5: PENGATURAN -->
+    <section id="view-settings" class="view">
+      <div class="card card-glow-top">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow" style="margin-bottom:4px;">SISTEM // KONFIGURASI JEDA</div>
+            <h2 class="section-title">Pengaturan Pencarian</h2>
+            <div class="section-sub">Pilih preset kecepatan atau atur jeda acak antardetail usaha secara manual agar proses tetap aman dan stabil.</div>
+          </div>
+        </div>
+        <div class="pill-row" style="margin:0 0 16px;">
+          <button type="button" class="pill-btn speed-pill" data-speed="aman" onclick="setSpeedPreset('aman')">Preset Aman (2,5–4,5 dtk)</button>
+          <button type="button" class="pill-btn speed-pill selected" data-speed="normal" onclick="setSpeedPreset('normal')">Preset Normal (1,5–3,0 dtk)</button>
+          <button type="button" class="pill-btn speed-pill" data-speed="cepat" onclick="setSpeedPreset('cepat')">Preset Cepat (0,8–1,5 dtk)</button>
+        </div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="delayMin">Jeda Minimum Antardetail (detik)</label>
+            <input id="delayMin" class="input" type="number" min="0.5" max="15" step="0.1" value="1.5" oninput="clearSpeedPresetSelection()" />
+          </div>
+          <div class="field">
+            <label for="delayMax">Jeda Maksimum Antardetail (detik)</label>
+            <input id="delayMax" class="input" type="number" min="0.5" max="20" step="0.1" value="3.0" oninput="clearSpeedPresetSelection()" />
+          </div>
+        </div>
+        <div class="control-footer">
+          <div class="section-sub" style="margin:0;">Pengaturan langsung berlaku pada sesi pencarian berikutnya.</div>
+          <div class="btn-group">
+            <button class="btn btn-outline" onclick="openFolder()">Buka Folder Hasil ↗</button>
+            <button class="btn btn-danger" onclick="shutdownApp()">Matikan Aplikasi</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
